@@ -92,3 +92,4 @@ render_readme_to_pdf.py
 .venv/Scripts/activate.bat
 .venv/Scripts/activate
 .venv/pyvenv.cfg
+/leafseveritycalculator/.briefcase

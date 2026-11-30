@@ -2,7 +2,7 @@
 [tool.briefcase]
 project_name = "LeafSeverityCalculator"
 bundle = "ar.edu.unicen.faa"
-version = "0.0.12"
+version = "0.0.13"
 url = "https://faa.unicen.edu.ar/leafseveritycalculator"
 license = "GPL-3.0+"
 license-files = ["LICENSE"]
@@ -213,7 +213,7 @@ android {
             keyAlias "upload-key"
             keyPassword "android"
             storePassword "android"
-            storeFile file("F:\\\\Users\\\\Alberto\\\\.android\\\\upload-key-leafseveritycalculator.jks")
+            storeFile file("G:/My Drive/Trabajos/En curso/Cebada enfermedades/app key/upload-key-leafseveritycalculator.jks")
         }
     }
 

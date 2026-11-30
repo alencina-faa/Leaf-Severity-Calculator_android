@@ -20,6 +20,7 @@ def test_startup_initializes_state_without_real_ui():
     assert app.main_window.shown is True
     assert app.severity_button.enabled is False
     assert app.progress_label.text == ""
+    assert app.severity_progress_label.text == ""
     assert app.lbl_severidad.text == ""
 
 
@@ -29,6 +30,7 @@ def test_go_home_resets_visual_state():
 
     app.photo.image = object()
     app.progress_label.text = "Processing"
+    app.severity_progress_label.text = "Severity calculated (125 ms)"
     app.severity_button.enabled = True
     app.result.image = object()
     app.lbl_severidad.text = "Severity: 30%"
@@ -37,9 +39,28 @@ def test_go_home_resets_visual_state():
 
     assert app.photo.image is None
     assert app.progress_label.text == ""
+    assert app.severity_progress_label.text == ""
     assert app.severity_button.enabled is False
     assert app.result.image is None
     assert app.lbl_severidad.text == ""
+
+
+def test_take_photo_clears_severity_progress_label():
+    app = build_app()
+    app.startup()
+    app.severity_progress_label.text = "Severity calculated (125 ms)"
+
+    class FakeCamera:
+        has_permission = True
+
+        async def take_photo(self):
+            return None
+
+    app.camera = FakeCamera()
+
+    asyncio.run(app.take_photo(None))
+
+    assert app.severity_progress_label.text == ""
 
 
 def test_show_help_displays_expected_copy():
@@ -55,14 +76,17 @@ def test_show_help_displays_expected_copy():
     assert "healthy leaf portion (green)" in message
 
 
-def test_process_image_updates_result_state():
+def test_process_image_updates_result_state(monkeypatch):
     app = build_app()
     app.startup()
+    app.img_original = PILImage.new("RGB", (8, 8))
     module = load_app_module()
 
     processed_image = PILImage.new("RGB", (8, 8), color=(255, 0, 0))
 
     app._process_image_detailed = lambda: (processed_image, 0.25)
+    timestamps = iter((10.0, 10.125))
+    monkeypatch.setattr(module.time, "perf_counter", lambda: next(timestamps))
     original_get_event_loop = module.asyncio.get_event_loop
     module.asyncio.get_event_loop = lambda: FakeExecutorLoop()
     try:
@@ -74,6 +98,7 @@ def test_process_image_updates_result_state():
     assert app.result.image.src is processed_image
     assert app.severidad == 0.25
     assert app.lbl_severidad.text == "Severity: 25.00%"
+    assert app.severity_progress_label.text == "Severity calculated (125 ms)"
     assert app.severity_button.enabled is False
     assert app.processing is False
 
@@ -81,6 +106,7 @@ def test_process_image_updates_result_state():
 def test_process_image_reports_processing_errors():
     app = build_app()
     app.startup()
+    app.img_original = PILImage.new("RGB", (8, 8))
     module = load_app_module()
 
     original_get_event_loop = module.asyncio.get_event_loop
@@ -91,6 +117,7 @@ def test_process_image_reports_processing_errors():
         module.asyncio.get_event_loop = original_get_event_loop
 
     assert app.processing is False
+    assert app.severity_progress_label.text == "Severity calculation failed."
     assert len(app.main_window.dialog_calls) == 1
     dialog = app.main_window.dialog_calls[0]
     assert dialog.title == "Error"

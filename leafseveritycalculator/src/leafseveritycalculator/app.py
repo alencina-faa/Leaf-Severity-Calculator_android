@@ -47,6 +47,9 @@ class LeafSeverityCalculator(toga.App):
         self.severity_button = toga.Button("Calculate Severity", on_press=self.process_image, style=Pack(padding=5), enabled=False)
         main_box.add(self.severity_button)
 
+        self.severity_progress_label = toga.Label('', style=Pack(text_align='center'))
+        main_box.add(self.severity_progress_label)
+
         self.result = toga.ImageView(style=Pack(height=300, padding=5, flex=1))
         main_box.add(self.result)
 
@@ -115,6 +118,7 @@ class LeafSeverityCalculator(toga.App):
     def go_home(self, widget):
         self.photo.image = None
         self.progress_label.text = ""
+        self.severity_progress_label.text = ""
         self.severity_button.enabled = False
         self.result.image = None
         self.lbl_severidad.text = ""
@@ -149,6 +153,7 @@ class LeafSeverityCalculator(toga.App):
         import numpy as np
         self.photo.image = None
         self.progress_label.text = ""
+        self.severity_progress_label.text = ""
         self.severity_button.enabled = False
         self.result.image = None
         self.lbl_severidad.text = ""
@@ -216,18 +221,24 @@ class LeafSeverityCalculator(toga.App):
             await self.main_window.dialog(toga.InfoDialog("Warning", "Please capture or select an image first."))
             return
         self.processing = True
+        self.severity_progress_label.text = "Calculating severity..."
+        start_time = time.perf_counter()
         try:
             final_result = await asyncio.get_event_loop().run_in_executor(None, self._process_image_detailed)
+            elapsed_ms = (time.perf_counter() - start_time) * 1000
             if final_result:
                 processed_image, severity = final_result
                 self.img_procesada = processed_image
                 self.result.image = toga.Image(src=processed_image)
                 self.severidad = severity
                 self.lbl_severidad.text = f"Severity: {self.severidad:.2%}"
+                self.severity_progress_label.text = f"Severity calculated ({elapsed_ms:.0f} ms)"
                 self.severity_button.enabled = False
             else:
+                self.severity_progress_label.text = "Severity calculation failed."
                 await self.main_window.dialog(toga.InfoDialog("Error", "Image processing returned no result."))
         except Exception as e:
+            self.severity_progress_label.text = "Severity calculation failed."
             await self.main_window.dialog(toga.InfoDialog("Error", f"Error processing image: {str(e)}"))
         finally:
             self.processing = False
@@ -322,6 +333,7 @@ class LeafSeverityCalculator(toga.App):
         import numpy as np
         self.photo.image = None
         self.progress_label.text = ""
+        self.severity_progress_label.text = ""
         self.severity_button.enabled = False
         self.result.image = None
         self.lbl_severidad.text = ""
