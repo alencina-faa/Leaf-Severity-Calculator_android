@@ -190,7 +190,7 @@ class LeafSeverityCalculator(toga.App):
 
                     # Label indicating background correction completed (show time if available)
                     if elapsed is not None:
-                        self.progress_label.text = f"Illumination corrected ({elapsed:.1f}s)"
+                        self.progress_label.text = f"Illumination corrected ({elapsed:.3f}s)"
                     else:
                         self.progress_label.text = "Illumination corrected"
                     # Enable the process image button
@@ -376,7 +376,7 @@ class LeafSeverityCalculator(toga.App):
 
             # Label indicating background correction completed
             if elapsed is not None:
-                self.progress_label.text = f"Illumination corrected ({elapsed:.1f}s)"
+                self.progress_label.text = f"Illumination corrected ({elapsed:.3f}s)"
             else:
                 self.progress_label.text = "Illumination corrected"
             # Enable the process image button

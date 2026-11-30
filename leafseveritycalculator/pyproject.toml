@@ -2,7 +2,7 @@
 [tool.briefcase]
 project_name = "LeafSeverityCalculator"
 bundle = "ar.edu.unicen.faa"
-version = "0.0.13"
+version = "0.0.14"
 url = "https://faa.unicen.edu.ar/leafseveritycalculator"
 license = "GPL-3.0+"
 license-files = ["LICENSE"]
