@@ -253,11 +253,7 @@ class LeafSeverityCalculator(toga.App):
 
     def _process_image_opencv(self):
         try:
-            # Ensure we have a NumPy array in RGB order
-            img_np = np.array(self.img_original)
-
-            # Resize preserving aspect ratio to avoid visual distortion.
-            img_resized = self._resize_preserve_aspect(img_np, 800, 600)
+            img_resized = np.array(self.img_original)
 
             # Extract channels (assume RGB input)
             r = img_resized[..., 0].astype(np.float32)
@@ -401,9 +397,10 @@ class LeafSeverityCalculator(toga.App):
         ROLLING_RADIUS = 101
         t0 = time.time()
 
-        small_w = max(int(image_rgb_original.shape[1] * RESIZE_FACTOR), 1)
-        small_h = max(int(image_rgb_original.shape[0] * RESIZE_FACTOR), 1)
-        image_rgb_small = self._resize_with_pillow(image_rgb_original, small_w, small_h)
+        image_rgb_resized = self._resize_preserve_aspect(image_rgb_original, 800, 600)
+        small_w = max(int(image_rgb_resized.shape[1] * RESIZE_FACTOR), 1)
+        small_h = max(int(image_rgb_resized.shape[0] * RESIZE_FACTOR), 1)
+        image_rgb_small = self._resize_with_pillow(image_rgb_resized, small_w, small_h)
 
         # Keep main branch NumPy/Pillow-only processing (no OpenCV runtime dependency).
         r = image_rgb_small[..., 0]
@@ -415,8 +412,10 @@ class LeafSeverityCalculator(toga.App):
         _, b_background = subtract_background_rolling_ball(b, ROLLING_RADIUS, light_background=True, use_paraboloid=False, do_presmooth=False)
 
         background_rgb_small = np.stack([r_background, g_background, b_background], axis=-1)
-        background_rgb_full = self._resize_with_pillow(background_rgb_small, image_rgb_original.shape[1], image_rgb_original.shape[0])
-        image_corrected_rgb_full = background_rgb_full.astype(np.int16) - image_rgb_original.astype(np.int16)
+        background_rgb_full = self._resize_with_pillow(
+            background_rgb_small, image_rgb_resized.shape[1], image_rgb_resized.shape[0]
+        )
+        image_corrected_rgb_full = background_rgb_full.astype(np.int16) - image_rgb_resized.astype(np.int16)
         image_corrected_rgb_full = np.clip(image_corrected_rgb_full, 0, 255).astype(np.uint8)
         corrected = 255 - image_corrected_rgb_full
 

@@ -7,7 +7,7 @@ from PIL import Image
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "leafseveritycalculator")))
 
-from tests._support import build_app
+from tests._support import build_app, load_app_module
 
 
 def _build_app():
@@ -42,6 +42,38 @@ def test_numpy_resize_matches_processing_target_size():
 
     resized = app._resize_image_numpy(arr, 800, 600)
     assert resized.shape == (600, 800, 3)
+
+
+def test_background_correction_resizes_before_rolling_ball(monkeypatch):
+    app = _build_app()
+    module = load_app_module()
+    rolling_ball_shapes = []
+
+    def fake_rolling_ball(channel, radius, **kwargs):
+        rolling_ball_shapes.append(channel.shape)
+        return channel, np.zeros_like(channel)
+
+    monkeypatch.setattr(module, "subtract_background_rolling_ball", fake_rolling_ball)
+    arr = np.full((1200, 2400, 3), 255, dtype=np.uint8)
+
+    corrected, _ = app.extract_background_color(arr)
+
+    assert corrected.shape == (400, 800, 3)
+    assert rolling_ball_shapes == [(40, 80)] * 3
+
+
+def test_severity_processing_does_not_resize_again():
+    app = _build_app()
+    app.img_original = Image.fromarray(np.full((400, 800, 3), 255, dtype=np.uint8))
+
+    def unexpected_resize(*args, **kwargs):
+        raise AssertionError("severity processing should use the corrected image dimensions")
+
+    app._resize_preserve_aspect = unexpected_resize
+
+    processed_image, _ = app._process_image_opencv()
+
+    assert processed_image.size == (800, 400)
 
 
 def test_detailed_processing_uses_cache():
